@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Codex portable build now starts as a GUI tray app without the Windows "Ordinal Not Found" loader error or a lingering console window.
+
 [Show all code changes](https://github.com/jens-duttke/usage-monitor-for-claude/compare/v1.15.1...HEAD)
 
 ## [1.15.1] - 2026-05-17
