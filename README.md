@@ -1,4 +1,6 @@
-# Usage Monitor for Codex
+# Codex Usage Tray
+
+*Repository `codex-usage-tray`. Inside the code and build scripts the app keeps its original name, **Usage Monitor for Codex**.*
 
 > 🍴 **Fork of [jens-duttke/usage-monitor-for-claude](https://github.com/jens-duttke/usage-monitor-for-claude) by Jens Duttke (MIT).** Forked at upstream `8cfac62` (v1.15.1, 2026-05-17). Upstream history and authorship are preserved, and the original Claude app is still in this tree, unchanged.
 
@@ -59,8 +61,8 @@ This fork adds a **separate app**, `usage_monitor_for_codex`, built on the prove
 ## Getting Started
 
 ```powershell
-git clone https://github.com/Ark310/usage-monitor-for-codex.git
-cd usage-monitor-for-codex
+git clone https://github.com/Ark310/codex-usage-tray.git
+cd codex-usage-tray
 python -m venv .venv; .\.venv\Scripts\activate
 pip install -r requirements.txt pytest cx_Freeze
 codex.cmd login                         # once; the app needs a signed-in Codex CLI
