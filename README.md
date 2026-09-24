@@ -1,213 +1,101 @@
-# Usage Monitor for Claude
+# Usage Monitor for Codex
 
-[![Feature Ideas](https://img.shields.io/badge/Feature_Ideas-Vote_%26_Discuss-blue?style=for-the-badge&logo=github)](https://github.com/jens-duttke/usage-monitor-for-claude/discussions/categories/ideas)
-[![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-ff69b4?style=for-the-badge&logo=github)](https://github.com/sponsors/jens-duttke)
+> 🍴 **Fork of [jens-duttke/usage-monitor-for-claude](https://github.com/jens-duttke/usage-monitor-for-claude) by Jens Duttke (MIT).** Forked at upstream `8cfac62` (v1.15.1, 2026-05-17). Upstream history and authorship are preserved, and the original Claude app is still in this tree, unchanged.
 
-**Monitor your Claude rate limits in real time - right from your Windows system tray.**
+> A Windows tray app that shows your **OpenAI Codex subscription limits** (five-hour and weekly windows, reset times, plan and credits) using the same lightweight tray icon and popup as Usage Monitor for Claude. It reads live quota over Codex's local `app-server` JSON-RPC interface.
 
-A native Windows tray app that shows your Claude usage at a glance - lightweight, portable, and fully auditable. Rate limits are shared across claude.ai, Claude Code, Claude Code Cowork, and IDE extensions for VS Code and JetBrains - always know how much of your session and weekly limits (Sonnet, Opus, Cowork, and any future quota types) you have left.
+![Python](https://img.shields.io/badge/Python-3.12-blue?logo=python&logoColor=white)
+![pystray](https://img.shields.io/badge/tray-pystray-informational)
+![pywebview](https://img.shields.io/badge/popup-pywebview-informational)
+![Codex](https://img.shields.io/badge/data-codex%20app--server%20JSON--RPC-412991?logo=openai)
+![cx_Freeze](https://img.shields.io/badge/build-cx__Freeze%20%7C%20PyInstaller-yellow)
+![Tests](https://img.shields.io/badge/tests-791%20passing-brightgreen)
+![License](https://img.shields.io/badge/license-MIT-green)
+![Built with Codex](https://img.shields.io/badge/Built%20with-Codex-412991?logo=openai)
 
-![Detail popup showing account info and usage bars](screenshot.png)
+## Overview
+
+I relied on the upstream *Usage Monitor for Claude* tray app to keep an eye on Claude limits, and wanted the same glanceable tray icon for **Codex**. The Claude app gets its numbers from Anthropic's OAuth usage endpoint. Codex has no equivalent public endpoint, but the Codex CLI ships a local JSON-RPC server (`codex app-server --stdio`) that exposes `account/read` and `account/rateLimits/read`.
+
+This fork adds a **separate app**, `usage_monitor_for_codex`, built on the proven upstream structure (tray icon, popup, settings, event commands, autostart, single-instance lock) and swaps the data layer for an isolated app-server client. It also handles the real-world failures that sank the first build: a PowerShell execution-policy-blocked `codex.ps1` shim, logged-out CLIs, antivirus quarantines of one-file executables, and a console window that wouldn't go away.
+
+> Not affiliated with OpenAI. This is also a different project from [hybrid2102/usage-monitor-for-codex](https://github.com/hybrid2102/usage-monitor-for-codex), which upstream later listed as a related project.
 
 ## Features
 
-- **Portable** - single EXE (~12.5 MB), no installation, no Electron, no runtime required. Download, place anywhere, run. To uninstall, delete the file
-- **Zero configuration** - authenticates through your existing Claude Code login, no API key or manual token entry needed
-- **Live tray icon** with two [configurable](docs/configuration.md#tray-icon-bars) progress bars (session + weekly by default), [configurable tooltip](docs/configuration.md#tooltip-fields), percentage display, and theme-aware colors for light and dark taskbars
-- **Detail popup** (left-click) showing account info, dynamically detected usage bars for all active quota types (Session, Weekly, Sonnet, Opus, Cowork, and any new quotas Anthropic adds) with [configurable field selection](docs/configuration.md#popup-fields), extra usage, reset countdowns, and a stale-data indicator when values may be outdated
-- **Claude Code versions** - the popup shows which version is installed in each environment (native CLI, VS Code, Cursor, Windsurf), making it easy to spot when your IDE extension is ahead of or behind the CLI
-- **Smart alerts** - configurable threshold notifications per quota type, with time-aware mode that only alerts when usage outpaces elapsed time. Reset notifications when a nearly exhausted quota refills
-- **[Event commands](docs/event-commands.md)** - run a custom shell command when a quota resets, a usage threshold is crossed, or the app starts up. Send push notifications to your phone, resume an AI agent, start a fresh 5-hour session automatically, play an alert sound, or trigger any custom workflow
-- **Time marker** on each bar showing elapsed time in the current period, so you can instantly see whether your usage is ahead of or behind the clock
-- **Automatic token refresh** - when the OAuth session expires, runs `claude update` in the background to renew the token without user intervention. If a CLI update is installed, shows a notification
-- **Adaptive polling** - speeds up during active usage, pauses when the computer is idle or locked, aligns to imminent quota resets, and backs off on rate-limit errors
-- **13 languages** (English, German, French, Spanish, Portuguese, Italian, Japanese, Korean, Hindi, Indonesian, Chinese Simplified, Chinese Traditional, Ukrainian) - auto-detected from your Windows display language, with optional manual override via the `language` setting
-- **[Customizable](docs/configuration.md)** - optionally override polling intervals, colors, alert thresholds, and more via a JSON settings file
+- **Five-hour and weekly Codex usage** as two bars in the tray icon, with reset countdowns, account email, plan and optional credit balance in the popup.
+- **Isolated protocol client**: all Codex wire details live in `codex_rpc.py` (~350 lines). It initializes the app-server, runs requests over stdio, and normalizes rate-limit windows and the account payload, so protocol changes stay contained.
+- **One-click diagnostics**: on start and refresh the app checks *CLI installed → runnable executable → logged in → rate limits available*. Any failure shows an error marker in the tray and an actionable message in the popup instead of a crash.
+- **Open Codex Login** button that launches `codex login` in a terminal when the session is missing or expired.
+- **Shim-proof CLI resolution**: prefers `codex.cmd` / `codex.exe` over the npm `codex.ps1` shim that the system execution policy blocks.
+- **Independent from the Claude app**: its own mutex, autostart registry name, settings file (`codex-usage-monitor-settings.json` next to the exe, in `%CODEX_HOME%` or `~/.codex`) and version resource, so both monitors can run side by side.
+- **Portable GUI build by default**: a cx_Freeze folder build that starts with one double-click and no console window. PyInstaller one-file and folder specs remain available for diagnostics.
+- Keeps upstream's adaptive polling, idle detection, threshold/reset event commands and 13-language UI.
 
----
+## Tech Stack
 
-## Security & Transparency
+| Layer | Technology |
+|-------|-----------|
+| Tray / popup | pystray + Pillow, pywebview (WebView2) |
+| Data | `codex app-server --stdio` JSON-RPC (`account/read`, `account/rateLimits/read`) |
+| CLI checks | `codex.cmd login status`, subprocess with hidden windows |
+| Packaging | cx_Freeze (default), PyInstaller (`codex-pyinstaller`, `codex-onefile`) via `build.py` |
+| Tests | pytest / unittest, 791 tests (upstream suite + Codex modules) |
 
-This tool handles your Claude Code OAuth token, so you should be able to verify it is safe. The codebase is deliberately structured for easy auditing:
+## Architecture
 
-- **Single network destination** - communicates exclusively with `api.anthropic.com`, no other hosts
-- **Credentials stay local** - the OAuth token is used only in HTTP Authorization headers, never logged, stored elsewhere, or transmitted to third parties
-- **Read-only** - the app never writes files to disk
-- **No dynamic code execution** - no `eval()`, `exec()`, `compile()`, or dynamic imports
-- **No obfuscation** - no encoded strings, no hidden URLs, no minified logic
-- **Modular architecture** - small, focused modules with security-critical code (credentials, API calls) isolated in a single file ([`api.py`](usage_monitor_for_claude/api.py))
-- **Minimal runtime dependencies** - only four well-known packages: [requests](https://pypi.org/project/requests/), [Pillow](https://pypi.org/project/pillow/), [pystray](https://pypi.org/project/pystray/), [pywebview](https://pypi.org/project/pywebview/)
+```
+            ┌──────────────── usage_monitor_for_codex ────────────────┐
+ codex.cmd ◄┤ codex_cli.py   installed? runnable? logged in?           │
+            │ codex_rpc.py ──► codex app-server --stdio (JSON-RPC)     │
+            │      account/read · account/rateLimits/read              │
+            │ cache.py  ── staged status + normalized windows ──►      │
+            │ app.py / tray_icon.py  (two-bar icon, polling, events)   │
+            │ popup.py + popup/  (usage, reset times, Open Codex Login)│
+            └──────────────────────────────────────────────────────────┘
+ usage_monitor_for_claude/   ← upstream app, unchanged
+```
 
----
+## Getting Started
 
-## Requirements
+```powershell
+git clone https://github.com/Ark310/usage-monitor-for-codex.git
+cd usage-monitor-for-codex
+python -m venv .venv; .\.venv\Scripts\activate
+pip install -r requirements.txt pytest cx_Freeze
+codex.cmd login                         # once; the app needs a signed-in Codex CLI
+python -m usage_monitor_for_codex       # run from source
+python -m pytest                        # 791 tests
+python build.py codex                   # → dist\UsageMonitorForCodex\UsageMonitorForCodex.exe
+python build.py claude                  # upstream Claude monitor still builds as before
+```
 
-- **Windows 10 or Windows 11** (64-bit)
-- **[Claude Code](https://docs.anthropic.com/en/docs/claude-code)** installed and logged in (CLI, VS Code extension, or JetBrains plugin - any variant works). The app reads the OAuth token that Claude Code stores locally (`~/.claude/.credentials.json`). If you have `CLAUDE_CONFIG_DIR` set, the app uses that directory instead.
-
-> [!TIP]
-> If the token expires, the app automatically runs `claude update` to refresh it. If the token is missing entirely, the app shows a notification and a "!" icon - log in to Claude Code and the monitor picks it up automatically.
-
----
-
-## Quick Start
-
-**No Python required.** Download the latest [**UsageMonitorForClaude.exe**](https://github.com/jens-duttke/usage-monitor-for-claude/releases/latest), place it wherever you like, and run it. To remove, disable "Start with Windows" in the context menu first (if enabled), then delete the file.
-
----
-
-## How to Use
-
-| Action | What happens |
-|---|---|
-| **Hover** over the tray icon | Tooltip shows 5h and 7d usage percentages with reset times |
-| **Left-click** the tray icon | Opens the detail popup with account info and all usage bars |
-| **Right-click** the tray icon | Context menu: open popup, autostart toggle, test event commands, restart, GitHub link, or quit |
-| **Escape** or click outside | Closes the detail popup |
-
-### Tray icon not visible?
-
-Windows may hide new tray icons by default. To keep the icon always visible:
-
-1. Right-click the **taskbar** → **Taskbar settings**
-2. Expand **Other system tray icons** (Win 11) or **Select which icons appear on the taskbar** (Win 10)
-3. Toggle **UsageMonitorForClaude** to **On**
-
-### Reading the progress bars
-
-Each bar in the detail popup has up to four visual elements:
-
-1. **Blue fill** - how much of the limit you have used
-2. **Day dividers** - subtle gaps at local midnight boundaries, visually grouping usage into day segments (visible on the weekly bar)
-3. **White vertical line** - how much *time* has passed in the current period. The fill turns **red** when it passes this marker, warning that you may hit the limit before the period resets.
-4. **Reset text** - when the limit resets, shown as a countdown with clock time
-
----
+Keep the rest of the `dist\UsageMonitorForCodex\` folder next to the exe. Full user notes are in [README-CODEX.md](README-CODEX.md). The upstream Claude monitor's README is kept at [docs/README-usage-monitor-for-claude.md](docs/README-usage-monitor-for-claude.md).
 
 ## Configuration
 
-All settings work out of the box - no configuration file is needed. To customize behavior, create a file called `usage-monitor-settings.json` with only the keys you want to change:
+Create `codex-usage-monitor-settings.json` with only the keys you want to override (same schema as upstream's [docs/configuration.md](docs/configuration.md)). It's looked up next to the exe (or the project root from source), then `%CODEX_HOME%`, then `%USERPROFILE%\.codex`. No credentials are read or stored by the app: authentication stays inside the Codex CLI.
 
-```json
-{
-  "poll_interval": 180,
-  "bar_fg": "#00cc66",
-  "bar_fg_warn": "#ff6600"
-}
-```
+## Project Journey
 
-The app searches for this file in two locations (first match wins):
+- **2026-06-08 (fork point v1.15.1)**: asked Codex to *"recreate the same thing but for Codex, a separate app exactly like this"*. After a few clarifying questions it wrote a design spec that chose **app-server JSON-RPC** over parsing session logs (stale until the next turn) or scraping `/status` (brittle on Windows).
+- **2026-06-09**: implementation plan approved, then the package scaffolded from the Claude app: settings, autostart, single-instance, tray loop, one-file PyInstaller spec.
+- **2026-06-11: the first build "failed miserably"** on a real machine. PowerShell resolved `codex` to a blocked `.ps1` shim, and the login check surfaced raw errors instead of guidance. A diagnostic-fallback plan added `codex_cli.py`, staged status in `cache.py`, and the Open Codex Login button. Antivirus then quarantined the one-file exe as "potentially unwanted software".
+- **2026-06-12**: moved to a **portable folder build**. The windowed PyInstaller loader hit an *Ordinal Not Found* error and the console variant left a `cmd` window open, so the default became cx_Freeze with the console hidden. `build.py` gained named targets.
+- Early history was reconstructed from file modification times (the working copy came from an upstream ZIP download, not a git clone). The upstream commit whose tree matched that download exactly, apart from the files changed here, is the fork point.
+- **Removed from this repo:** the prebuilt `UsageMonitorForClaude.exe`, `build/`, `dist/` and `*.egg-info`.
 
-1. **Next to the EXE** (or project root when running from source)
-2. **`~/.claude/usage-monitor-settings.json`** (or `$CLAUDE_CONFIG_DIR/usage-monitor-settings.json` if set)
+## 🤖 Built with AI
 
-The app never creates or modifies this file. See [Configuration](docs/configuration.md) for all available settings (alert thresholds, polling intervals, colors, language, and more).
-
----
-
-## Building from Source
-
-<details>
-<summary>For developers who want to build the EXE themselves</summary>
-
-### Prerequisites
-
-- Python 3.10+
-- pip
-
-### Setup
-
-```bash
-git clone https://github.com/jens-duttke/usage-monitor-for-claude.git
-cd usage-monitor-for-claude
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-```
-
-### Run
-
-```bash
-python -m usage_monitor_for_claude
-```
-
-### Build EXE
-
-```bash
-python build.py
-```
-
-Produces `dist/UsageMonitorForClaude.exe` (~12.5 MB), a single-file executable that bundles Python and all dependencies.
-
-### Popup UI Development
-
-The popup UI lives in [`usage_monitor_for_claude/popup/`](usage_monitor_for_claude/popup/) as separate HTML, CSS, and JS files. To preview and iterate on the UI without running the full app:
-
-```bash
-start http://localhost:8080/dev.html && python -m http.server 8080 -d usage_monitor_for_claude/popup
-```
-
-This starts a local server and opens the dev preview in your default browser. Use the buttons to switch between data presets (full, minimal, error, loading) and test CSS/JS changes with instant feedback.
-
-### Create a Release
-
-1. Update dependencies: `pip install --upgrade -r requirements.txt`
-2. Update `__version__` in [`usage_monitor_for_claude/__init__.py`](usage_monitor_for_claude/__init__.py) and the version in [`version_info.py`](version_info.py) (`filevers`, `prodvers`, `FileVersion`, `ProductVersion`)
-3. Update `_FALLBACK_USER_AGENT` in [`usage_monitor_for_claude/api.py`](usage_monitor_for_claude/api.py) to the current Claude Code version
-4. In [`CHANGELOG.md`](CHANGELOG.md), rename `## [Unreleased]` to `## [1.x.x] - YYYY-MM-DD` and add a fresh empty `## [Unreleased]` section above it
-5. Run the test suite: `python -m unittest discover -s tests`
-6. Smoke test: `python -m usage_monitor_for_claude` - verify tray icon, popup, and settings
-7. Build the EXE with `python build.py`
-8. Smoke test: `dist\UsageMonitorForClaude.exe` - verify tray icon, popup, and settings
-9. Stage the changes from steps 2 to 4
-10. Commit, tag, push, and publish:
-
-   ```bash
-   git commit -m "Release v1.x.x"
-   git tag v1.x.x
-   git push origin main v1.x.x
-   gh release create v1.x.x dist/UsageMonitorForClaude.exe --title "v1.x.x" --notes "<release notes from CHANGELOG.md, followed by a [README for this version](https://github.com/jens-duttke/usage-monitor-for-claude/blob/v1.x.x/README.md) link>"
-   ```
-
-</details>
-
----
-
-## Contributing
-
-Contributions are welcome - whether it's bug reports, feature ideas, or pull requests. [Open an issue](https://github.com/jens-duttke/usage-monitor-for-claude/issues) to report bugs or ask questions. For feature ideas, browse and vote on existing proposals or submit your own in [Ideas](https://github.com/jens-duttke/usage-monitor-for-claude/discussions/categories/ideas).
-
-<details>
-<summary>For developers who want to contribute to the project</summary>
-
-This project is developed with [Claude Code](https://docs.anthropic.com/en/docs/claude-code). The [`.claude/CLAUDE.md`](.claude/CLAUDE.md) file contains all project conventions, coding standards, and architectural guidelines - Claude Code applies these automatically during development.
-
-### Workflow
-
-1. Read `.claude/CLAUDE.md` to understand the project conventions
-2. Implement your changes with Claude Code - it will follow the guidelines automatically
-3. Before committing, run the `/review` slash command to perform a systematic quality review of all staged changes (code, tests, documentation)
-4. Stage remaining fixes if any, then run `/commit-message` to generate a properly formatted commit message
-
-### Adding features
-
-New features should follow the existing architecture. Key points from the guidelines:
-
-- Security-critical code (credentials, API calls) stays isolated in [`api.py`](usage_monitor_for_claude/api.py)
-- All user-facing changes need updates in [`CHANGELOG.md`](CHANGELOG.md), [`README.md`](README.md), and [`docs/configuration.md`](docs/configuration.md) where applicable
-- Tests are required - run `python -m unittest discover -s tests` before committing
-- The app is read-only and must never write files to disk
-
-</details>
-
----
+- Built with **OpenAI Codex** in **3 sessions / 16 prompts** (2026-06-08 → 06-12), following a superpowers-style flow: brainstorm → design spec → plan → implementation → a diagnostic-fallback plan after real-machine failures. Packaged as a fork for this portfolio with **Claude Code**.
+- **14** port commits on top of upstream plus the portfolio-layer commit, all with a `Co-Authored-By: Claude` trailer. Upstream commits keep their original authors.
+- **+6,312** lines across 39 files versus the fork point (about 3,750 lines in the Codex package, including code copied from the Claude app).
+- Tests: **791 passed** on this tree (Python 3.12), including **43** new tests for the RPC client, CLI checks, popup, console handling and build targets.
 
 ## License
 
-MIT
+MIT, see [LICENSE](LICENSE). Upstream copyright © 2026 Jens Duttke is retained; the Codex port is © 2026 Abdul Raqeeb Khatri under the same licence.
 
----
+## Author
 
-## Disclaimer
-
-This is an independent, community-built project. It is **not** created, endorsed, or officially supported by [Anthropic](https://www.anthropic.com/). "Claude" and "Anthropic" are trademarks of Anthropic, PBC. Use of these names is solely for descriptive purposes to indicate compatibility.
+**Abdul Raqeeb Khatri** ([@Ark310](https://github.com/Ark310)), Codex port. Original app by **[Jens Duttke](https://github.com/jens-duttke)**.
