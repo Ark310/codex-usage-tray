@@ -88,7 +88,7 @@ Create `codex-usage-monitor-settings.json` with only the keys you want to overri
 ## 🤖 Built with AI
 
 - Built with **OpenAI Codex** in **3 sessions / 16 prompts** (2026-06-08 → 06-12), following a superpowers-style flow: brainstorm → design spec → plan → implementation → a diagnostic-fallback plan after real-machine failures. Packaged as a fork for this portfolio with **Claude Code**.
-- **14** port commits on top of upstream plus the portfolio-layer commit, all with a `Co-Authored-By: Claude` trailer. Upstream commits keep their original authors.
+- **14** port commits on top of upstream plus 2 portfolio-layer commits, all with a `Co-Authored-By: Claude` trailer. Upstream commits keep their original authors.
 - **+6,312** lines across 39 files versus the fork point (about 3,750 lines in the Codex package, including code copied from the Claude app).
 - Tests: **791 passed** on this tree (Python 3.12), including **43** new tests for the RPC client, CLI checks, popup, console handling and build targets.
 
