@@ -15,6 +15,10 @@
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Built with Codex](https://img.shields.io/badge/Built%20with-Codex-412991?logo=openai)
 
+<!-- showcase:banner:start -->
+> 🧭 Part of **Abdul Raqeeb Khatri's portfolio**: [📂 Hub](https://github.com/Ark310/portfolio) · [🌐 Site](https://ark310.github.io) · [💼 Experience](https://github.com/Ark310/experience)
+<!-- showcase:banner:end -->
+
 ## Overview
 
 I relied on the upstream *Usage Monitor for Claude* tray app to keep an eye on Claude limits, and wanted the same glanceable tray icon for **Codex**. The Claude app gets its numbers from Anthropic's OAuth usage endpoint. Codex has no equivalent public endpoint, but the Codex CLI ships a local JSON-RPC server (`codex app-server --stdio`) that exposes `account/read` and `account/rateLimits/read`.
@@ -22,6 +26,20 @@ I relied on the upstream *Usage Monitor for Claude* tray app to keep an eye on C
 This fork adds a **separate app**, `usage_monitor_for_codex`, built on the proven upstream structure (tray icon, popup, settings, event commands, autostart, single-instance lock) and swaps the data layer for an isolated app-server client. It also handles the real-world failures that sank the first build: a PowerShell execution-policy-blocked `codex.ps1` shim, logged-out CLIs, antivirus quarantines of one-file executables, and a console window that wouldn't go away.
 
 > Not affiliated with OpenAI. This is also a different project from [hybrid2102/usage-monitor-for-codex](https://github.com/hybrid2102/usage-monitor-for-codex), which upstream later listed as a related project.
+
+<!-- showcase:why-impact:start -->
+## 💡 Why I Built It
+
+The Claude tray monitor made limits glanceable, but Codex had no equivalent and no public usage endpoint.
+
+## 📈 Impact
+
+- A glanceable tray icon for Codex limits, fed by the CLI's local JSON-RPC server instead of stale logs or brittle scraping.
+- Handles the real-world failures that sank the first build: blocked PowerShell shims, logged-out CLIs and antivirus quarantines.
+- 43 new tests cover the RPC client, CLI checks, popup and build targets.
+
+`43 new tests` · `791 tests total`
+<!-- showcase:why-impact:end -->
 
 ## Features
 
@@ -97,6 +115,14 @@ Create `codex-usage-monitor-settings.json` with only the keys you want to overri
 ## License
 
 MIT, see [LICENSE](LICENSE). Upstream copyright © 2026 Jens Duttke is retained; the Codex port is © 2026 Abdul Raqeeb Khatri under the same licence.
+
+<!-- showcase:footer:start -->
+---
+
+<p align="center"><a href="https://github.com/Ark310/portfolio">← Back to the portfolio hub</a> · <a href="https://ark310.github.io">Interactive site</a> · <a href="https://github.com/Ark310/experience">Experience</a></p>
+
+**Related projects:** [Knowledge Base Assistant](https://github.com/Ark310/knowledge-base-assistant) · [BLNS: Sanctions Screening RAG](https://github.com/Ark310/blns-sanctions-screening-rag) · [Local LLM Setup](https://github.com/Ark310/local-llm-setup)
+<!-- showcase:footer:end -->
 
 ## Author
 
